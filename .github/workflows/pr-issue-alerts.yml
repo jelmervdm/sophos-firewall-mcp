@@ -1,0 +1,69 @@
+name: Discord PR & Issue Alerts
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+  issues:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  notify-discord:
+    name: Send Discord alert
+    runs-on: ubuntu-latest
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.issue.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.draft != true
+    steps:
+      - name: Post alert to Discord webhook
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REPO: ${{ github.repository }}
+          ITEM_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          ITEM_TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          ITEM_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          ITEM_URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL secret is not configured yet; skipping notification."
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            KIND="Pull Request"
+            COLOR=5793266
+          else
+            KIND="Issue"
+            COLOR=15844367
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg repo "$REPO" \
+            --arg kind "$KIND" \
+            --arg action "$ACTION" \
+            --arg number "$ITEM_NUMBER" \
+            --arg title "$ITEM_TITLE" \
+            --arg author "$ITEM_AUTHOR" \
+            --arg url "$ITEM_URL" \
+            --argjson color "$COLOR" \
+            '{
+              embeds: [{
+                title: ("\($kind) #\($number) \($action): \($title)"),
+                url: $url,
+                color: $color,
+                fields: [
+                  { name: "Repository", value: $repo, inline: true },
+                  { name: "Author", value: ("@" + $author), inline: true }
+                ]
+              }]
+            }')
+
+          curl --fail-with-body -sS -X POST \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_URL"
