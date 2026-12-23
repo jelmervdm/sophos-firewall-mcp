@@ -4,6 +4,8 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 [![TDQS Score](https://img.shields.io/badge/TDQS-5.00%2F5.00%20(Tier%20A%2B)-success.svg)](https://github.com/glama-ai/tool-definition-quality-score)
+[![TQI Score](https://img.shields.io/badge/TQI-83%2F100%20(Grade%20B)-yellowgreen.svg)](https://github.com/jelmervdm/sophos-firewall-mcp/actions/workflows/mcp-quality.yml)
+[![MCP Quality & Conformance](https://github.com/jelmervdm/sophos-firewall-mcp/actions/workflows/mcp-quality.yml/badge.svg)](https://github.com/jelmervdm/sophos-firewall-mcp/actions/workflows/mcp-quality.yml)
 
 An asynchronous [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for Sophos Firewall (SFOS), enabling AI assistants (such as Antigravity IDE, Claude Desktop, VS Code, and Cursor) to manage, audit, and troubleshoot Sophos Firewall network security infrastructure.
 
@@ -27,9 +29,19 @@ An asynchronous [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
 ---
 
-## 🏆 Tool Definition Quality Score (TDQS)
+## 🏆 Quality, Conformance & Benchmarking
 
-This server is audited against the **[Tool Definition Quality Score (TDQS)](https://github.com/glama-ai/tool-definition-quality-score)** framework to guarantee optimal function calling, type safety, and runtime safety for LLMs.
+Every push and pull request runs automated MCP quality, schema, wire-protocol, and routing checks via [`.github/workflows/mcp-quality.yml`](.github/workflows/mcp-quality.yml):
+
+| Check | Tool / Suite | Result / Gate |
+| :--- | :--- | :--- |
+| **TDQS Baseline** | [`scripts/check_tdqs.py`](scripts/check_tdqs.py) | `5.00 / 5.00` (**Tier A+**, 39/39 domain tools) |
+| **Tool Quality Index (TQI)** | `mcp-benchmark` (CI gate `≥ 80`) | **`83 / 100` (Grade B)** · Strictness `75%` · Density `97%` · Efficiency `74%` · `10,139` tok (`247` avg/tool) |
+| **Wire Conformance & Schema Hygiene** | [`tests/test_mcp_quality.py`](tests/test_mcp_quality.py) | Real `mcp` 2.x JSON-RPC `initialize` / `tools/list` / `resources/list` / `prompts/list` / `tools/call` round-trips, zero leaked internal params, 100% param descriptions, token budget ceiling |
+| **Semantic Router Eval** | [`tests/test_router_eval.py`](tests/test_router_eval.py) | FastEmbed golden query suite (**Recall@5 ≥ 90%**) |
+
+<details>
+<summary>TDQS Baseline Scorecard (39 domain tools)</summary>
 
 ```text
 ---------------- SCORECARD METRICS ----------------
@@ -42,9 +54,7 @@ TDQS Quality Tier            : Tier A+
 ========================================================
 ```
 
-- **Behavioral Annotations (`ToolAnnotations`):** 100% of tools specify `readOnlyHint`, `destructiveHint`, and `idempotentHint` metadata.
-- **Parameter Descriptions (`Annotated[..., Field(...)]`):** Every parameter includes explicit typing and human-readable descriptions.
-- **Usage Guidelines:** Standardized docstrings detailing exact trigger conditions ("Use when...").
+</details>
 
 ---
 
