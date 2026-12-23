@@ -23,7 +23,7 @@ async def sophos_list_ipsec_vpns(
         close_client = True
 
     try:
-        res = await client.get_tag("IPsecVpn")
+        res = await client.get_tag("VPNIPSecConnection")
         return cast(Union[Dict[str, Any], List[Dict[str, Any]]], res)
     finally:
         if close_client:

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-22
+
+> **A Note to Contributors:** A huge thank you to **[@lordraiden](https://github.com/lordraiden)** (issues #16, #17, #18 and the `mcp 2.x` `MCPServer` migration work in [`lordraiden/sophos-firewall-mcp`](https://github.com/lordraiden/sophos-firewall-mcp)), **[@xunWhale](https://github.com/xunWhale)** (identifying all three `FastMCP` import sites in #16), and **[@oliverdolinac](https://github.com/oliverdolinac)** (issue #26 and verifying `VPNIPSecConnection` on SFOS `2200.1`) for your bug reports, investigations, and fixes!
+>
+> I sincerely apologize for not seeing your issues and contributions sooner. I am setting up GitHub notifications and alerts so I can monitor issues and pull requests closely going forward.
+
+### Breaking Changes
+- **Migrated to MCP Python SDK 2.x (`MCPServer`)** (#16): Replaced removed `mcp.server.fastmcp.FastMCP` imports with `mcp.server.mcpserver.MCPServer` across `server.py`, `prompts.py`, and `resources.py`, updated `ToolAnnotations` kwargs to `mcp 2.x` snake_case fields (`read_only_hint`, `destructive_hint`, `idempotent_hint` — wire JSON remains camelCase), and updated dependencies in `pyproject.toml` and `requirements.txt` to `mcp[cli]>=2.0.0,<3.0.0`. Migrated `tests/test_server.py` and `scripts/check_tdqs.py` to use the public `mcp.list_tools()` API instead of 1.x `_tool_manager` internals.
+
+### Fixed
+- **IPsec VPN XML Entity (`vpn.py`)** (#26): Changed `sophos_list_ipsec_vpns` from invalid tag `IPsecVpn` (which returned SFOS error `529`) to `VPNIPSecConnection`.
+- **System Service Operational Status (`system.py`, `resources.py`)** (#18, #26): Changed `sophos_get_service_status` and `sophos://services/status` from `Services` (which returned TCP/UDP port object definitions) to `SystemServices`, returning actual runtime statuses (`RUNNING`, `STOPPED`, `UNREGISTERED`, etc.) for DNS, DHCP, IPS, WebProxy, AntiVirus, AntiSpam, WAF, and Authentication.
+- **System Information & Nested SFOS Error Handling (`client.py`, `system.py`, `resources.py`)** (#17, #26):
+  - Updated `SophosFirewallClient.send_request()` to inspect nested `<Status code="...">` blocks inside echoed entity tags (not just top-level `<Response><Status>`), ensuring SFOS tag-level errors like `529` reliably raise `SophosResponseError`.
+  - Updated `sophos_get_system_info` and `sophos://system/info` to query `AdminSettings` and return the appliance `APIVersion`, `AdminSettings` (including hostname and WebAdmin settings), and an explicit note that SFOS XML API does not expose a `SystemInformation` entity for hardware model, serial number, firmware build, or uptime.
+- **Timeout Env Var & Documentation (`client.py`, `README.md`)**: Wired `SOPHOS_TIMEOUT` environment variable into `SophosFirewallClient.__init__`, corrected documented default for `SOPHOS_VERIFY_SSL` (`true`), and updated `pip` router extra install instructions in `README.md` to use the Git repository URL since the package is not published on PyPI (#16).
+
+### Changed
+- **Multi-Arch Container Images (`.github/workflows/docker-publish.yml`)**: Updated GHCR container publishing workflow to build and publish multi-arch `linux/amd64` and `linux/arm64` manifest lists.
+
 ## [0.2.0] - 2026-07-27
 
 ### Changed

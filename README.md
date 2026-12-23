@@ -13,14 +13,14 @@ An asynchronous [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
 * **Async XML API Integration:** Built on `httpx.AsyncClient` for high-throughput, non-blocking IO with Sophos SFOS XML API endpoints (`/webconsole/APIController`).
 * **7 Comprehensive Tool Domains (28 Tools):**
-  * **System & Status:** System version, serial number, uptime, service operational state, and network interface configurations.
+  * **System & Status:** API version, appliance hostname & AdminSettings, service operational state (`SystemServices`), and network interface configurations.
   * **Firewall Rules:** Security policies listing, creation, status toggling, and rule deletion.
   * **Host & Network Objects:** IP host definitions, network subnets, IP host groups, and FQDN objects.
   * **Services:** Custom TCP/UDP service objects, port ranges, and service groups.
   * **NAT Rules:** SNAT and DNAT port-forwarding rule inspection.
   * **User Management:** Local user account configuration and live user session monitoring.
   * **VPN Management:** IPsec site-to-site tunnels and SSL VPN remote access policies.
-* **FastMCP Resources:** Read-only system state via URIs (`sophos://system/info`, `sophos://interfaces`, `sophos://services/status`).
+* **MCP Resources:** Read-only system state via URIs (`sophos://system/info`, `sophos://interfaces`, `sophos://services/status`).
 * **Guided Prompts:** Contextual security audits (`audit_firewall_rules`) and traffic troubleshooting (`troubleshoot_connectivity`).
 * **Semantic Tool Router:** FastEmbed text embedding router for intelligent tool selection (`USE_ROUTER=true`).
 * **Tier A+ Quality Score:** 100% parameter descriptions, full `ToolAnnotations` safety metadata, and 100% test coverage.
@@ -73,7 +73,7 @@ Before connecting `sophos-firewall-mcp` to your Sophos Firewall (SFOS) appliance
 | `SOPHOS_USERNAME` | API Administrator Username | `admin` |
 | `SOPHOS_PASSWORD` | API Administrator Password | *(Required)* |
 | `SOPHOS_API_VERSION` | Sophos XML API Version (e.g., `2200.1` for SFOS v22) | `2200.1` |
-| `SOPHOS_VERIFY_SSL` | Verify SSL/TLS certificates (set `false` for self-signed certs) | `false` |
+| `SOPHOS_VERIFY_SSL` | Verify SSL/TLS certificates (set `false` for self-signed certs) | `true` |
 | `SOPHOS_TIMEOUT` | API request timeout in seconds | `30.0` |
 | `USE_ROUTER` | Set `true` to enable FastEmbed semantic tool routing | `false` |
 
@@ -205,7 +205,7 @@ When enabled:
 
 > **Note on Router Dependencies**: Semantic routing requires optional dependencies (`fastembed` and `numpy`).
 > - **Container (Docker/Podman)**: Included automatically in official images (`ghcr.io/jelmervdm/sophos-firewall-mcp:latest`).
-> - **Local Python (`pip`)**: Install with extras: `pip install -e ".[router]"` or `pip install "sophos-firewall-mcp-server[router]"`.
+> - **Local Python (`pip`)**: Install with extras: `pip install -e ".[router]"` or `pip install "sophos-firewall-mcp-server[router] @ git+https://github.com/jelmervdm/sophos-firewall-mcp.git"`.
 > - **`uv` Workspace**: Run `uv sync --extra router`.
 > - **`uvx` directly from Git**: Pass `--with "fastembed>=0.4.0" --with "numpy>=1.26.0"`.
 > If `USE_ROUTER=true` is set without installing `fastembed`, the server will log a warning and gracefully fall back to standard tool mode instead of failing initialization.

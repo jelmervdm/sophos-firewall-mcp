@@ -1,6 +1,6 @@
 [project]
 name = "sophos-firewall-mcp-server"
-version = "0.2.1"
+version = "0.3.0"
 description = "MCP server for Sophos Firewall (SFOS) network security & infrastructure management"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -22,7 +22,7 @@ classifiers = [
     "Topic :: System :: Networking :: Firewalls",
 ]
 dependencies = [
-    "mcp[cli]>=1.2.0,<2.0.0",
+    "mcp[cli]>=2.0.0,<3.0.0",
     "httpx>=0.20.0",
     "xmltodict>=0.13.0",
     "pydantic>=2.0.0",

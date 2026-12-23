@@ -22,6 +22,7 @@ def test_client_init_defaults(monkeypatch):
     monkeypatch.setenv("SOPHOS_PASSWORD", "pass123")
     monkeypatch.setenv("SOPHOS_API_VERSION", "2200.1")
     monkeypatch.setenv("SOPHOS_VERIFY_SSL", "true")
+    monkeypatch.setenv("SOPHOS_TIMEOUT", "45.5")
 
     client = SophosFirewallClient()
     assert client.host == "10.0.0.1"
@@ -30,6 +31,7 @@ def test_client_init_defaults(monkeypatch):
     assert client.password == "pass123"
     assert client.api_version == "2200.1"
     assert client.verify_ssl is True
+    assert client.timeout == 45.5
     assert client.endpoint_url == "https://10.0.0.1:8443/webconsole/APIController"
 
 
@@ -95,6 +97,27 @@ async def test_send_request_response_error():
 
     with pytest.raises(SophosResponseError):
         await client.send_request("Get", "SystemInformation")
+    await client.close()
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_send_request_nested_tag_response_error():
+    client = SophosFirewallClient(host="192.168.1.1", port=4444)
+    err_xml = (
+        '<Response APIVersion="2200.1">'
+        "<Login><status>Authentication Successful</status></Login>"
+        '<SystemInformation><Status code="529">Input request module is Invalid</Status></SystemInformation>'
+        "</Response>"
+    )
+    respx.post("https://192.168.1.1:4444/webconsole/APIController").mock(
+        return_value=Response(200, text=err_xml)
+    )
+
+    with pytest.raises(SophosResponseError) as exc_info:
+        await client.send_request("Get", "SystemInformation")
+    assert exc_info.value.code == "529"
+    assert "Invalid" in exc_info.value.message
     await client.close()
 
 

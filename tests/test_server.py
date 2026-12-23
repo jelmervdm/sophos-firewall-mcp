@@ -1,12 +1,13 @@
-"""Unit tests for FastMCP server initialization, tool count, and registration."""
+"""Unit tests for MCP server initialization, tool count, and registration."""
 
 import pytest
 from sophos_firewall_mcp.server import call_routed_tool, mcp, route_tools
 
 
-def test_server_tool_registration():
-    tm = mcp._tool_manager  # type: ignore[attr-defined]
-    tools = list(tm._tools.keys())
+@pytest.mark.asyncio
+async def test_server_tool_registration():
+    registered = await mcp.list_tools()
+    tools = [tool.name for tool in registered]
 
     # Assert key tools are registered
     assert "sophos_raw_api_request" in tools
@@ -31,8 +32,21 @@ def test_server_tool_registration():
     assert "sophos_delete_user" in tools
     assert "sophos_list_ipsec_vpns" in tools
 
-    raw_tool = tm._tools["sophos_raw_api_request"]
-    assert raw_tool.annotations.destructiveHint is True
+    raw_tool = next(tool for tool in registered if tool.name == "sophos_raw_api_request")
+    assert raw_tool.annotations is not None
+    wire = raw_tool.annotations.model_dump(by_alias=True, exclude_none=True)
+    assert wire["destructiveHint"] is True
+
+    resources = await mcp.list_resources()
+    resource_uris = [str(r.uri) for r in resources]
+    assert "sophos://system/info" in resource_uris
+    assert "sophos://interfaces" in resource_uris
+    assert "sophos://services/status" in resource_uris
+
+    prompts = await mcp.list_prompts()
+    prompt_names = [p.name for p in prompts]
+    assert "audit_firewall_rules" in prompt_names
+    assert "troubleshoot_connectivity" in prompt_names
 
 
 @pytest.mark.asyncio

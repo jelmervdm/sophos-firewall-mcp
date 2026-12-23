@@ -6,9 +6,12 @@ from sophos_firewall_mcp.tools.vpn import sophos_list_ipsec_vpns, sophos_list_ss
 
 @pytest.mark.asyncio
 async def test_sophos_list_ipsec_vpns(mock_client):
-    mock_client.send_request.return_value = {"IPsecVpn": {"Name": "Tunnel1", "Status": "Active"}}
+    mock_client.send_request.return_value = {
+        "VPNIPSecConnection": {"Name": "Tunnel1", "Status": "Active"}
+    }
     res = await sophos_list_ipsec_vpns(client=mock_client)
     assert res["Name"] == "Tunnel1"
+    mock_client.send_request.assert_called_once_with("Get", "VPNIPSecConnection", None)
 
 
 @pytest.mark.asyncio

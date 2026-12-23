@@ -145,12 +145,12 @@ MOCK_VPN_XML = """<?xml version="1.0" encoding="UTF-8"?>
     <Login>
         <status>Authentication Successful</status>
     </Login>
-    <IPsecVpn>
+    <VPNIPSecConnection>
         <Name>Branch_Office_Tunnel</Name>
         <Status>Active</Status>
         <LocalGateway>1.2.3.4</LocalGateway>
         <RemoteGateway>5.6.7.8</RemoteGateway>
-    </IPsecVpn>
+    </VPNIPSecConnection>
     <Status code="200">Configuration applied successfully.</Status>
 </Response>
 """

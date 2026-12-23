@@ -12,32 +12,40 @@ from sophos_firewall_mcp.tools.system import (
 @pytest.mark.asyncio
 async def test_sophos_get_system_info(mock_client):
     mock_client.send_request.return_value = {
-        "SystemInformation": {
-            "Model": "XGS2100",
-            "Version": "19.5.3",
-        }
+        "@APIVersion": "2200.1",
+        "AdminSettings": {
+            "HostnameSettings": {"HostName": "fw-sophos-1"},
+        },
     }
     res = await sophos_get_system_info(client=mock_client)
-    assert res["Model"] == "XGS2100"
-    mock_client.send_request.assert_called_once_with("Get", "SystemInformation", None)
+    assert res["APIVersion"] == "2200.1"
+    assert res["AdminSettings"]["HostnameSettings"]["HostName"] == "fw-sophos-1"
+    assert "Note" in res
+    mock_client.send_request.assert_called_once_with("Get", "AdminSettings", None)
 
 
 @pytest.mark.asyncio
 async def test_sophos_get_system_info_unsupported_module(mock_client):
-    mock_client.send_request.side_effect = SophosResponseError(code="529", message="Input request module is Invalid")
+    mock_client.send_request.side_effect = SophosResponseError(
+        code="529", message="Input request module is Invalid"
+    )
     res = await sophos_get_system_info(client=mock_client)
     assert res["Status"] == "Unsupported XML Module"
-    assert "SystemInformation" in res["Message"]
+    assert "sophos_get_interface_list" in res["Message"]
 
 
 @pytest.mark.asyncio
 async def test_sophos_get_service_status(mock_client):
     mock_client.send_request.return_value = {
-        "Services": {"DNS": "Running", "IPS": "Running"}
+        "SystemServices": {
+            "DNSServer": {"Action": "Start", "Status": "RUNNING"},
+            "IPS": {"Action": "Start", "Status": "RUNNING"},
+        }
     }
     res = await sophos_get_service_status(client=mock_client)
-    assert res["DNS"] == "Running"
-    mock_client.send_request.assert_called_once_with("Get", "Services", None)
+    assert res["DNSServer"]["Status"] == "RUNNING"
+    assert res["IPS"]["Status"] == "RUNNING"
+    mock_client.send_request.assert_called_once_with("Get", "SystemServices", None)
 
 
 @pytest.mark.asyncio

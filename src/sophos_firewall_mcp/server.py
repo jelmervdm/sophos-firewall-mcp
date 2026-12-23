@@ -1,7 +1,7 @@
-"""Main FastMCP server entrypoint for Sophos Firewall MCP."""
+"""Main MCP server entrypoint for Sophos Firewall MCP (mcp 2.x, MCPServer)."""
 
 from typing import Any, List, Optional, Union
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import Tool, ToolAnnotations
 
 from sophos_firewall_mcp import prompts, resources
@@ -17,8 +17,8 @@ from sophos_firewall_mcp.tools import (
     vpn,
 )
 
-# Initialize FastMCP Server
-mcp = FastMCP(
+# Initialize MCP Server
+mcp = MCPServer(
     "Sophos Firewall MCP Server",
     instructions=(
         "Sophos Firewall MCP Server provides tools to monitor system status, "
@@ -36,99 +36,139 @@ prompts.register(mcp)
 # -----------------------------------------------------------------------------
 
 # Low-Level Generic API Tool
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False))(
-    raw_api.sophos_raw_api_request
-)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=False
+    )
+)(raw_api.sophos_raw_api_request)
 
 # System & Status Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(system.sophos_get_system_info)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(system.sophos_get_service_status)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(system.sophos_get_interface_list)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(system.sophos_get_system_info)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(system.sophos_get_service_status)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(system.sophos_get_interface_list)
 
 # Firewall Rules Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(firewall_rules.sophos_list_firewall_rules)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(firewall_rules.sophos_get_firewall_rule)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    firewall_rules.sophos_create_firewall_rule
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True))(
-    firewall_rules.sophos_update_firewall_rule
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True))(
-    firewall_rules.sophos_update_firewall_rule_status
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    firewall_rules.sophos_delete_firewall_rule
-)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(firewall_rules.sophos_list_firewall_rules)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(firewall_rules.sophos_get_firewall_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(firewall_rules.sophos_create_firewall_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=True
+    )
+)(firewall_rules.sophos_update_firewall_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=True
+    )
+)(firewall_rules.sophos_update_firewall_rule_status)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(firewall_rules.sophos_delete_firewall_rule)
 
 # Host & Network Object Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(hosts_objects.sophos_list_ip_hosts)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(hosts_objects.sophos_get_ip_host)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    hosts_objects.sophos_create_ip_host
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    hosts_objects.sophos_delete_ip_host
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(hosts_objects.sophos_list_ip_host_groups)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    hosts_objects.sophos_create_ip_host_group
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    hosts_objects.sophos_delete_ip_host_group
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(hosts_objects.sophos_list_fqdn_hosts)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    hosts_objects.sophos_create_fqdn_host
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    hosts_objects.sophos_delete_fqdn_host
-)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(hosts_objects.sophos_list_ip_hosts)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(hosts_objects.sophos_get_ip_host)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(hosts_objects.sophos_create_ip_host)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(hosts_objects.sophos_delete_ip_host)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(hosts_objects.sophos_list_ip_host_groups)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(hosts_objects.sophos_create_ip_host_group)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(hosts_objects.sophos_delete_ip_host_group)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(hosts_objects.sophos_list_fqdn_hosts)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(hosts_objects.sophos_create_fqdn_host)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(hosts_objects.sophos_delete_fqdn_host)
 
 # Service & Protocol Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(services_objects.sophos_list_services)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(services_objects.sophos_get_service)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    services_objects.sophos_create_service
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    services_objects.sophos_delete_service
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(services_objects.sophos_list_service_groups)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    services_objects.sophos_create_service_group
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    services_objects.sophos_delete_service_group
-)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(services_objects.sophos_list_services)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(services_objects.sophos_get_service)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(services_objects.sophos_create_service)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(services_objects.sophos_delete_service)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(services_objects.sophos_list_service_groups)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(services_objects.sophos_create_service_group)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(services_objects.sophos_delete_service_group)
 
 # NAT Rules Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(nat_rules.sophos_list_nat_rules)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(nat_rules.sophos_get_nat_rule)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    nat_rules.sophos_create_nat_rule
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True))(
-    nat_rules.sophos_update_nat_rule
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    nat_rules.sophos_delete_nat_rule
-)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(nat_rules.sophos_list_nat_rules)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(nat_rules.sophos_get_nat_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(nat_rules.sophos_create_nat_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=True
+    )
+)(nat_rules.sophos_update_nat_rule)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(nat_rules.sophos_delete_nat_rule)
 
 # User Accounts & Auth Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(users_auth.sophos_list_users)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(users_auth.sophos_get_user)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False))(
-    users_auth.sophos_create_user
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))(
-    users_auth.sophos_delete_user
-)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(users_auth.sophos_list_live_users)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(users_auth.sophos_list_users)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(users_auth.sophos_get_user)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False
+    )
+)(users_auth.sophos_create_user)
+mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    )
+)(users_auth.sophos_delete_user)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(users_auth.sophos_list_live_users)
 
 # VPN Management Tools
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(vpn.sophos_list_ipsec_vpns)
-mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))(vpn.sophos_list_sslvpn_policies)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(vpn.sophos_list_ipsec_vpns)
+mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(vpn.sophos_list_sslvpn_policies)
 
 # Lazy Tool Router Initialization
 _router: Optional[Any] = None
@@ -150,7 +190,7 @@ async def get_initialized_router() -> Optional[Any]:
     return _router
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 async def route_tools(
     query: str,
     top_k: int = 5,
@@ -173,7 +213,7 @@ async def route_tools(
     return [name_map[n] for n in tool_names if n in name_map]
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False))
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False))
 async def call_routed_tool(
     tool_name: str,
     arguments: Optional[dict] = None,

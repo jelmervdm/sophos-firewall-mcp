@@ -41,7 +41,7 @@ class SophosFirewallClient:
         password: Optional[str] = None,
         api_version: Optional[str] = None,
         verify_ssl: Optional[bool] = None,
-        timeout: float = 30.0,
+        timeout: Optional[float] = None,
     ) -> None:
         """Initialize Sophos Firewall XML API client.
 
@@ -51,8 +51,8 @@ class SophosFirewallClient:
             username: Admin username. Defaults to SOPHOS_USERNAME env var or admin.
             password: Admin password. Defaults to SOPHOS_PASSWORD env var.
             api_version: Sophos API Version. Defaults to SOPHOS_API_VERSION env var or 2200.1.
-            verify_ssl: Validate SSL certs. Defaults to SOPHOS_VERIFY_SSL env var or False.
-            timeout: Request timeout in seconds. Default is 30.0.
+            verify_ssl: Validate SSL certs. Defaults to SOPHOS_VERIFY_SSL env var or True.
+            timeout: Request timeout in seconds. Defaults to SOPHOS_TIMEOUT env var or 30.0.
         """
         self.host = host or os.environ.get("SOPHOS_HOST", "172.16.16.16")
         self.port = port or int(os.environ.get("SOPHOS_PORT", "4444"))
@@ -72,7 +72,9 @@ class SophosFirewallClient:
                 "HTTPS requests to Sophos Firewall appliance will not validate TLS certificates."
             )
 
-        self.timeout = timeout
+        self.timeout = (
+            timeout if timeout is not None else float(os.environ.get("SOPHOS_TIMEOUT", "30.0"))
+        )
         self.endpoint_url = f"https://{self.host}:{self.port}/webconsole/APIController"
 
         self._client = httpx.AsyncClient(
@@ -147,19 +149,30 @@ class SophosFirewallClient:
             if "Authentication Failed" in status_text:
                 raise SophosAuthenticationError(f"Authentication failed: {status_text}")
 
-        # Check API status response
-        status_info = resp_data.get("Status", {})
-        if isinstance(status_info, dict):
-            code = status_info.get("@code", "200")
-            msg = status_info.get("#text", "")
-            if (
-                code not in ("200", "500")
-                and "successfully" not in msg.lower()
-                and "no record" not in msg.lower()
-            ):
-                raise SophosResponseError(code=code, message=msg)
+        # Check API status response (both top-level and nested inside the echoed entity tag)
+        self._raise_for_status_block(resp_data.get("Status"))
+        tag_data = resp_data.get(tag)
+        if isinstance(tag_data, dict):
+            nested_status = tag_data.get("Status")
+            if isinstance(nested_status, dict) and "@code" in nested_status:
+                self._raise_for_status_block(nested_status)
 
         return cast(Dict[str, Any], resp_data)
+
+    @staticmethod
+    def _raise_for_status_block(status_info: Any) -> None:
+        """Raise SophosResponseError if a parsed SFOS Status dict indicates an API error."""
+        if not isinstance(status_info, dict):
+            return
+        code = str(status_info.get("@code", "200"))
+        msg = str(status_info.get("#text", ""))
+        if (
+            code not in ("200", "500")
+            and "successfully" not in msg.lower()
+            and "no record" not in msg.lower()
+            and "no. of records zero" not in msg.lower()
+        ):
+            raise SophosResponseError(code=code, message=msg)
 
     async def get_tag(
         self,
