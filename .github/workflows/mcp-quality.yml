@@ -1,0 +1,77 @@
+name: MCP Quality & Conformance
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: TDQS, TQI Benchmark, Wire Conformance & Router Eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache FastEmbed model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-en-v1.5
+
+      - name: Install package with router extra and test tools
+        run: |
+          pip install -e ".[router]"
+          pip install pytest pytest-asyncio respx
+
+      - name: Run TDQS baseline check
+        run: python scripts/check_tdqs.py
+
+      - name: Export tool schemas and run mcp-benchmark (TQI & token cost)
+        run: |
+          python - << 'EOF'
+          import asyncio, json
+          from sophos_firewall_mcp.server import mcp
+          tools = [t.model_dump(by_alias=True, exclude_none=True) for t in asyncio.run(mcp.list_tools())]
+          with open("mcp-tools.json", "w") as f:
+              json.dump({"tools": tools}, f, indent=2)
+          EOF
+          npx -y mcp-benchmark@1.4.0 -f mcp-tools.json --cost --fail-under 80 --sarif mcp-benchmark.sarif | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Run MCP wire protocol conformance, schema hygiene, and router Recall@K evals
+        env:
+          FASTEMBED_CACHE_DIR: ~/.cache/fastembed
+          REQUIRE_ROUTER_EVAL: "1"
+        run: pytest tests/test_mcp_quality.py tests/test_router_eval.py -v
+
+      - name: Upload benchmark SARIF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-benchmark-sarif
+          path: mcp-benchmark.sarif
+          if-no-files-found: ignore
+          retention-days: 14
