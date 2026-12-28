@@ -37,7 +37,7 @@ jobs:
           node-version: "22"
 
       - name: Cache FastEmbed model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/fastembed
           key: fastembed-bge-small-en-v1.5
